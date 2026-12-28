@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy New Year, Anaa!</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Poppins', sans-serif;
+      background: radial-gradient(circle, #FFFDF5 0%, #FEF3C7 100%);
+      transition: background 0.8s ease;
+      overflow: hidden;
+    }
+
+    .floating-bg span {
+      position: absolute;
+      bottom: -50px;
+      font-size: 20px;
+      opacity: 0.6;
+      animation: floatUp 8s linear infinite;
+      pointer-events: none;
+    }
+
+    .floating-bg span:nth-child(1) { left: 15%; animation-duration: 7s; animation-delay: 0s; }
+    .floating-bg span:nth-child(2) { left: 30%; animation-duration: 9s; animation-delay: 2s; font-size: 16px; }
+    .floating-bg span:nth-child(3) { left: 50%; animation-duration: 6s; animation-delay: 1s; }
+    .floating-bg span:nth-child(4) { left: 70%; animation-duration: 10s; animation-delay: 3s; font-size: 18px; }
+    .floating-bg span:nth-child(5) { left: 85%; animation-duration: 8s; animation-delay: 0.5s; }
+    .floating-bg span:nth-child(6) { left: 40%; animation-duration: 11s; animation-delay: 4s; }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+      20% { opacity: 0.7; }
+      100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+    }
+
+    #entry-screen {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      text-align: center;
+      transform: translate(-50%, -50%);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      z-index: 10;
+      cursor: pointer;
+    }
+
+    .label {
+      font-family: 'Dancing Script', cursive;
+      color: #D97706;
+      margin-bottom: 10px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .heart {
+      font-size: 65px;
+      display: inline-block;
+      filter: drop-shadow(0 0 15px rgba(245, 158, 11, 0.55));
+      animation: beat 1.8s ease-in-out infinite;
+      user-select: none;
+    }
+
+    @keyframes beat {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.22); }
+      50% { transform: scale(1); }
+      75% { transform: scale(1.22); }
+    }
+
+    #letter-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      z-index: 5;
+      width: 100%;
+    }
+
+    .envelope-wrapper {
+      height: 400px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    #envelope {
+      position: relative;
+      width: 340px;
+      height: 210px;
+      border-bottom-left-radius: 8px;
+      border-bottom-right-radius: 8px;
+      background-color: #F59E0B;
+      box-shadow: 0 8px 25px rgba(217, 119, 6, 0.25);
+    }
+
+    .front {
+      position: absolute;
+      width: 0;
+      height: 0;
+      z-index: 3;
+      pointer-events: none; 
+    }
+
+    .flap {
+      border-left: 170px solid transparent;
+      border-right: 170px solid transparent;
+      border-bottom: 95px solid transparent;
+      border-top: 115px solid #F59E0B;
+      transform-origin: top;
+      transition: transform 0.4s ease, z-index 0.6s;
+    }
+
+    .pocket {
+      border-left: 170px solid #FDE68A;
+      border-right: 170px solid #FDE68A;
+      border-bottom: 105px solid #FBBF24;
+      border-top: 105px solid transparent;
+      border-bottom-left-radius: 8px;
+      border-bottom-right-radius: 8px;
+    }
+
+    .letter {
+      position: relative;
+      background-color: #FFFDF9;
+      width: 92%;
+      margin: 0 auto;
+      height: 90%;
+      top: 5%;
+      border-radius: 8px;
+      box-shadow: 0 4px 26px rgba(0, 0, 0, 0.15);
+      transition: transform 0.5s ease, height 0.5s ease;
+      z-index: 1;
+      padding: 20px 18px;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+
+    .letter::-webkit-scrollbar {
+      width: 5px;
+    }
+    .letter::-webkit-scrollbar-thumb {
+      background-color: #FCD34D;
+      border-radius: 10px;
+    }
+
+    .line1 {
+      font-family: 'Poppins', sans-serif;
+      color: #6D28D9;
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+
+    .line2, .line3, .line4 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 12.5px;
+      font-weight: 400;
+      line-height: 1.7;
+      text-align: left;
+      color: #451A03;
+      margin-bottom: 14px;
+    }
+
+    .line4 {
+      margin-bottom: 4px;
+    }
+
+    .open .flap {
+      transform: rotateX(180deg);
+      transition: transform 0.4s ease, z-index 0.6s;
+      z-index: 1;
+    }
+
+    .close .flap {
+      transform: rotateX(0deg);
+      transition: transform 0.4s 0.6s ease, z-index 1s;
+      z-index: 5;
+    }
+
+    .open .letter {
+      height: 310px;
+      transform: translateY(-175px);
+      transition: transform 0.5s 0.5s ease, height 0.5s 0.5s ease, z-index 0.6s;
+      z-index: 4; 
+    }
+
+    .close .letter {
+      height: 90%;
+      transform: translateY(0px);
+      transition: transform 0.4s ease, height 0.4s ease, z-index 1s;
+      z-index: 1;
+    }
+
+    .controls {
+      margin-top: 25px;
+      display: flex;
+      gap: 15px;
+    }
+
+    button {
+      background-color: #FFFBEB;
+      border: 2px solid #F59E0B;
+      color: #D97706;
+      padding: 10px 25px;
+      font-weight: bold;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background-color: #F59E0B;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="floating-bg">
+    <span>💛</span>
+    <span>✨</span>
+    <span>💛</span>
+    <span>🤍</span>
+    <span>✨</span>
+    <span>💛</span>
+  </div>
+
+  <div id="entry-screen" onclick="enterEnvelope()">
+    <div class="label">click it!</div>
+    <div class="heart">💛</div>
+  </div>
+
+  <div id="letter-screen">
+    <div class="envelope-wrapper">
+      <div id="envelope" class="close">
+        <div class="front flap"></div>
+        <div class="front pocket"></div>
+        <div class="letter">
+          <div class="words line1">HAII, HAPPY NEW YEAR, ANA!!</div>
+          <div class="words line2">so uhmm, before this 2027 era starts, i just want to thank you for all the unforgettable moments and memories we shared back in 2026. everything happened so fast and i still can’t believe you confessed to me. it was so unexpected, yet getting to like you back became one of the proudest moments of my entire life.</div>
+          <div class="words line3">i truly want to thank you because you really showed and made me feel that you liked me hihi. uhm, i’m so grateful for those times whenever i was sad, to the point where i felt like giving up and was struggling so much.. you were there for me.</div>
+          <div class="words line4">so, i hope you know that even if i don’t always show it, you mean so much more to me than you’ll ever know. you have no idea how special you are to me, and how much our talks and the time we spend together mean to me. also, i never want you to feel like i only appreciate you whenever you do something for me. i appreciate you just for being you.. when you’re upset, when you’re annoyed, and even when you’re having your worst days mwuehehe. i also appreciate all the little things you do for me, like asking and checking up on me to see if i’m okay, and the way you notice all those small things happening in my life. you don’t always have to prove anything just to be appreciated 'cuz u're always seen and appreciated by me. i’m truly grateful to have you in my life and i'll always treasure every moment i spend with you. HAPPY NEW YEAR ULIT, IMISSSYOUUUUSOMUCH. LOVELOTSS!🥰💜</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button onclick="openEnvelope()">OPEN</button>
+      <button onclick="closeEnvelope()">CLOSE</button>
+    </div>
+  </div>
+
+  <script>
+    function enterEnvelope() {
+      const entryScreen = document.getElementById("entry-screen");
+      const letterScreen = document.getElementById("letter-screen");
+
+      alert("english ‘to kasi sabi mo tatanggap ka ng letter basta english hihi tapos w/ pagmamahal and coming from the heart talaga 'to.");
+
+      entryScreen.style.opacity = "0";
+      entryScreen.style.transform = "translate(-50%, -50%) scale(1.5)";
+
+      setTimeout(() => {
+        entryScreen.style.display = "none";
+        letterScreen.style.display = "flex";
+        setTimeout(() => {
+          letterScreen.style.opacity = "1";
+        }, 50);
+      }, 600);
+    }
+
+    function openEnvelope() {
+      const envelope = document.getElementById("envelope");
+      envelope.classList.add("open");
+      envelope.classList.remove("close");
+
+      setTimeout(() => {
+        alert("scroll down po inside the paper to read the whole message hihi. hiya akuue, pero sige na basahin mo na👹😋");
+      }, 1000);
+    }
+
+    function closeEnvelope() {
+      const envelope = document.getElementById("envelope");
+      envelope.classList.add("close");
+      envelope.classList.remove("open");
+
+      setTimeout(() => {
+        alert("thank you for everything you did for me in 2026. happy 2027! 🥂🥰");
+      }, 1000);
+    }
+  </script>
+
+</body>
+</html>
