@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PIXEL BOUQUET 2.0</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #050508;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Courier New', Courier, monospace;
+      color: #f3e8ff;
+      user-select: none;
+    }
+
+    canvas {
+      cursor: pointer;
+      image-rendering: pixelated;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    .hint {
+      position: absolute;
+      top: 16px;
+      font-size: 12px;
+      letter-spacing: 1px;
+      opacity: 0.7;
+      text-align: center;
+      padding: 0 16px;
+      z-index: 5;
+    }
+
+    .controls {
+      position: absolute;
+      bottom: 80px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      align-items: center;
+      z-index: 10;
+      padding: 0 12px;
+    }
+
+    button {
+      background: rgba(25, 18, 36, 0.92);
+      border: 2px solid #ffe066;
+      color: #fff3b0;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 3px 3px 0px #d99816;
+      transition: transform 0.1s ease, background 0.2s ease;
+    }
+
+    button:hover {
+      background: rgba(247, 195, 49, 0.25);
+    }
+
+    button:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #d99816;
+    }
+
+    .envelope-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 5, 8, 0.82);
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      opacity: 1;
+      transition: opacity 0.4s ease;
+    }
+
+    .envelope-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .envelope-prompt {
+      margin-bottom: 18px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #ffe066;
+      letter-spacing: 1px;
+      text-shadow: 2px 2px 0px #050508;
+      animation: pulseText 1.4s ease-in-out infinite;
+      transition: opacity 0.3s ease;
+    }
+
+    .envelope-wrapper.open ~ .envelope-prompt,
+    .envelope-prompt.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: 92%;
+      max-width: 440px;
+      height: 250px;
+      cursor: pointer;
+      transform: scale(1) translateY(0);
+      transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .envelope-wrapper:not(.open):hover {
+      transform: translateY(-6px) scale(1.02);
+    }
+
+    .envelope-overlay.hidden .envelope-wrapper {
+      transform: scale(0.85) translateY(50px);
+    }
+
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      background: #140f24;
+      border: 3px solid #ffe066;
+      box-shadow: 0 0 0 3px #d99816, 0 18px 40px rgba(0, 0, 0, 0.9);
+      z-index: 1;
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 135px;
+      background: #291d45;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      transform: rotateX(0deg);
+      transition: transform 0.55s ease;
+      z-index: 6;
+    }
+
+    .envelope-flap::after {
+      content: "";
+      position: absolute;
+      inset: 3px 4px 5px 4px;
+      background: #1f1536;
+      clip-path: polygon(0 0, 100% 0, 50% 96%);
+    }
+
+    .envelope-wrapper.open .envelope-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    .letter-paper {
+      position: absolute;
+      bottom: 12px;
+      left: 5%;
+      width: 90%;
+      height: 215px;
+      background: #120e1c;
+      border: 3px solid #ffe066;
+      box-shadow: 0 0 0 2px #d99816;
+      padding: 12px 14px;
+      z-index: 2;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.25s,
+                  height 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.25s,
+                  opacity 0.25s ease 0.2s;
+      display: flex;
+      flex-direction: column;
+      cursor: default;
+    }
+
+    .envelope-wrapper.open .letter-paper {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(-75px);
+      height: 340px;
+      z-index: 8;
+    }
+
+    .envelope-front {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .envelope-front::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #2b1f47 0%, #1c1430 100%);
+      clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+    }
+
+    .envelope-seal {
+      position: absolute;
+      top: 112px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #d99816;
+      border: 2px solid #fff3b0;
+      color: #120e1c;
+      font-weight: bold;
+      font-size: 15px;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 3px 3px 0px #050508;
+      z-index: 7;
+      animation: sealBeat 1.4s ease-in-out infinite;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .envelope-wrapper.open .envelope-seal {
+      opacity: 0;
+      animation: none;
+      transform: translateX(-50%) scale(0.5);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px dashed #f7c331;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #ffe066;
+      letter-spacing: 1px;
+    }
+
+    .close-btn {
+      padding: 2px 8px;
+      font-size: 12px;
+      box-shadow: 2px 2px 0px #d99816;
+    }
+
+    .card-body {
+      flex: 1;
+      display: flex;
+    }
+
+    .card-body textarea {
+      width: 100%;
+      height: 100%;
+      background: rgba(10, 8, 16, 0.85);
+      border: 1px solid #f7c331;
+      color: #faf8fc;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 13.5px;
+      line-height: 1.55;
+      padding: 10px;
+      resize: none;
+      outline: none;
+      user-select: text;
+    }
+
+    .card-body textarea:focus {
+      border-color: #ffe066;
+    }
+
+    .pics-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(5, 5, 8, 0.92);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 1;
+      transition: opacity 0.4s ease;
+    }
+
+    .pics-modal.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .pics-container {
+      width: 100%;
+      max-width: 720px;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: #141020;
+      border: 3px solid #ffe066;
+      box-shadow: 0 0 0 3px #d99816, 0 14px 35px rgba(0, 0, 0, 0.9);
+      padding: 16px;
+    }
+
+    .pics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 16px;
+      padding: 8px 4px;
+    }
+
+    .pixel-photo {
+      background: #241b35;
+      border: 3px solid #ffe066;
+      box-shadow: 4px 4px 0px #d99816;
+      padding: 6px;
+      text-align: center;
+      transition: transform 0.2s steps(3), box-shadow 0.2s steps(3);
+      animation: wiggleCard 3.2s ease-in-out infinite;
+    }
+
+    .pixel-photo:nth-child(even) {
+      animation-direction: reverse;
+    }
+
+    .pixel-photo:hover {
+      animation-play-state: paused;
+      transform: scale(1.1) rotate(3deg);
+      box-shadow: 7px 7px 0px #f7c331;
+      z-index: 5;
+    }
+
+    .photo-bar {
+      background: #f7c331;
+      color: #141020;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 3px 5px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .photo-box {
+      border: 2px solid #ffe066;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      background: #050508;
+    }
+
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-label {
+      margin-top: 6px;
+      font-size: 10px;
+      color: #fff3b0;
+      font-weight: bold;
+    }
+
+    @keyframes wiggleCard {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2deg); }
+    }
+
+    @keyframes pulseText {
+      0%, 100% { opacity: 0.65; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-3px); }
+    }
+
+    @keyframes sealBeat {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.12); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hint">cutie flowers for you</div>
+  <canvas id="canvas"></canvas>
+
+  <div id="envelopeOverlay" class="envelope-overlay hidden">
+    <div id="envelopePrompt" class="envelope-prompt">▼ CLICK THE ENVELOPE TO OPEN ▼</div>
+    <div id="envelopeWrapper" class="envelope-wrapper" title="Click to open envelope">
+      <div class="envelope-back"></div>
+      <div class="envelope-flap"></div>
+
+      <div class="letter-paper">
+        <div class="card-header">
+          <span>FOR YOUU!😻💋</span>
+          <button id="closeCardBtn" class="close-btn">✕</button>
+        </div>
+        <div class="card-body">
+          <textarea id="letterText" readonly>haii, happy new year, ana!
+
+so uhmm, before this 2027 era starts, i just want to thank you for all the unforgettable moments and memories we shared back in 2026. it's been months, yet everything happened so fast and i still can't believe you confessed to me. it was so unexpected, yet getting to like you back became one of the happiest moments of my life.
+
+i truly want to thank you because you really showed and made me feel that you liked me hihi. uhm, thankyou for always making me smile and laugh. i'm so grateful for those times whenever i was sad, to the point where i felt like giving up and was struggling so much.. you were always there for me.
+so, i hope you know that even if i don't always show it or say it, you mean so much more to me than you'll ever know. you have no idea how special you are to me, and how much our talks and the time we spend together mean to me. also, i never want you to feel like i only appreciate you whenever you do something for me. i appreciate you just for being you.. when you're upset, when you're annoyed, and even when you're having your worst days mwuehehe. i also appreciate all the little things you do for me, like asking and checking up on me to see if i'm okay, and the way you notice all those small things happening in my life. you don't always have to prove anything just to be appreciated 'cuz u're always seen and appreciated by me. i'm truly grateful to have you in my life and i'll always treasure every moment we have. so yeah, HAPPY NEW YEAR ULIT, IMISSSYOUUUUSOMUCH. LOVELOTSS!♥</textarea>
+        </div>
+      </div>
+
+      <div class="envelope-front"></div>
+      <div class="envelope-seal">♥</div>
+    </div>
+  </div>
+
+  <div id="picsModal" class="pics-modal hidden">
+    <div class="pics-container">
+      <div class="card-header">
+        <span>★ random shots by others ★</span>
+        <button id="closePicsBtn" class="close-btn">✕</button>
+      </div>
+      <div class="pics-grid">
+        <div class="pixel-photo">
+          <div class="photo-bar"><span>walking together</span><span>♥</span></div>
+          <div class="photo-box"><img src="pic1.jpg" alt="Us 1"></div>
+          <div class="photo-label">★ #01 ★</div>
+        </div>
+
+        <div class="pixel-photo">
+          <div class="photo-bar"><span>christmas party</span><span>♥</span></div>
+          <div class="photo-box"><img src="pic2.jpg" alt="Us 2"></div>
+          <div class="photo-label">★ #02 ★</div>
+        </div>
+
+        <div class="pixel-photo">
+          <div class="photo-bar"><span>cutie natin here</span><span>♥</span></div>
+          <div class="photo-box"><img src="pic3.jpg" alt="Us 3"></div>
+          <div class="photo-label">★ #03 ★</div>
+        </div>
+
+        <div class="pixel-photo">
+          <div class="photo-bar"><span>random shot</span><span>♥</span></div>
+          <div class="photo-box"><img src="pic4.jpg" alt="Us 4"></div>
+          <div class="photo-label">★ #04 ★</div>
+        </div>
+
+        <div class="pixel-photo">
+          <div class="photo-bar"><span>shala couple</span><span>♥</span></div>
+          <div class="photo-box"><img src="pic5.jpg" alt="Us 5"></div>
+          <div class="photo-label">★ #05 ★</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="controls">
+    <button id="replayBtn">↻ REPLAY</button>
+    <button id="toggleCardBtn">✉ OPEN THE LETTER</button>
+    <button id="openPicsBtn">📸 PICS OF US</button>
+  </div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      const replayBtn = document.getElementById('replayBtn');
+      const toggleCardBtn = document.getElementById('toggleCardBtn');
+      const closeCardBtn = document.getElementById('closeCardBtn');
+      const envelopeOverlay = document.getElementById('envelopeOverlay');
+      const envelopeWrapper = document.getElementById('envelopeWrapper');
+      const envelopePrompt = document.getElementById('envelopePrompt');
+      const openPicsBtn = document.getElementById('openPicsBtn');
+      const closePicsBtn = document.getElementById('closePicsBtn');
+      const picsModal = document.getElementById('picsModal');
+
+      let width = window.innerWidth || 360;
+      let height = window.innerHeight || 640;
+      const PIXEL_SIZE = 4;
+      let pixels = [];
+      let sparkles = [];
+      let startTime = performance.now();
+      let mouse = { x: -9999, y: -9999, active: false };
+
+      function resize() {
+        width = canvas.width = window.innerWidth || document.documentElement.clientWidth || 360;
+        height = canvas.height = window.innerHeight || document.documentElement.clientHeight || 640;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      const PALETTE = {
+        stemShadow: '#1b3614',
+        stemDark: '#2e5222',
+        stemMid: '#467833',
+        stemLight: '#639e49',
+        stemHighlight: '#8bc46c',
+
+        wrapDark: '#2a2238',
+        wrapMid: '#3d3252',
+        wrapLight: '#564770',
+        wrapEdge: '#7a6899',
+
+        ribbonDeep: '#6c5685',
+        ribbonShadow: '#8c74a6',
+        ribbonMid: '#b59ed0',
+        ribbonLight: '#dfd0f0',
+        ribbonShine: '#f6effc',
+
+        purpleDeep: '#47236e',
+        purpleDark: '#6b3e99',
+        purpleMid: '#9462c4',
+        purpleLight: '#bd96e3',
+        purpleGlow: '#e1c7fa',
+
+        roseDeep: '#9e6608',
+        roseDark: '#d99816',
+        roseMid: '#f7c331',
+        roseLight: '#ffe066',
+        roseCore: '#fff6c2',
+
+        tulipDeep: '#a89eb5',
+        tulipShadow: '#cfc8d9',
+        tulipMid: '#ebe7f2',
+        tulipLight: '#ffffff',
+
+        babyBreath: '#f5f0fa',
+        babyCenter: '#ffe066'
+      };
+
+      function generateBouquetPixels() {
+        pixels = [];
+        const gridW = 92;
+        const gridH = 116;
+        const map = [];
+        for (let r = 0; r < gridH; r++) {
+          map.push(new Array(gridW).fill(null));
+        }
+
+        function setPx(x, y, color, layer) {
+          x = Math.round(x);
+          y = Math.round(y);
+          if (x >= 0 && x < gridW && y >= 0 && y < gridH) {
+            if (!map[y][x] || (layer || 1) >= map[y][x].layer) {
+              map[y][x] = { color: color, layer: layer || 1 };
+            }
+          }
+        }
+
+        for (let y = 14; y <= 66; y++) {
+          const t = (y - 14) / 52;
+          const halfW = 33 * (1 - t * 0.78) + Math.sin(t * Math.PI) * 5;
+          for (let dx = -halfW; dx <= halfW; dx++) {
+            const x = 46 + dx;
+            let col = PALETTE.wrapMid;
+            if (Math.abs(dx) > halfW - 1.5) col = PALETTE.wrapEdge;
+            else if (dx < -halfW * 0.45) col = PALETTE.wrapDark;
+            else if (dx > halfW * 0.35) col = PALETTE.wrapLight;
+            if (Math.abs(dx % 6) < 1) col = PALETTE.wrapDark;
+            setPx(x, y, col, 1);
+          }
+        }
+
+        for (let y = 60; y <= 104; y++) {
+          const spread = (y - 60) * 0.07;
+          for (let x = 41 - spread; x <= 51 + spread; x++) {
+            const xi = Math.round(x);
+            let col = PALETTE.stemMid;
+            if (xi % 3 === 0) col = PALETTE.stemDark;
+            if (xi % 4 === 1) col = PALETTE.stemLight;
+            if (xi < 43) col = PALETTE.stemShadow;
+            setPx(xi, y, col, 2);
+          }
+        }
+
+        for (let y = 42; y <= 67; y++) {
+          const t = (y - 42) / 25;
+          const halfW = 24 * (1 - t * 0.72);
+          for (let dx = -halfW; dx <= halfW; dx++) {
+            if (y < 48 && Math.abs(dx) < (48 - y) * 1.4) continue;
+            let col = PALETTE.wrapLight;
+            if (Math.abs(dx) > halfW - 1.5) col = PALETTE.wrapEdge;
+            else if (dx < 0) col = PALETTE.wrapMid;
+            setPx(46 + dx, y, col, 5);
+          }
+        }
+
+        for (let y = 63; y <= 76; y++) {
+          for (let x = 39; x <= 53; x++) {
+            let col = PALETTE.ribbonMid;
+            if (x <= 40 || x >= 52) col = PALETTE.ribbonDeep;
+            else if (x === 45 || x === 46) col = PALETTE.ribbonShine;
+            else if (y === 63 || y === 76) col = PALETTE.ribbonShadow;
+            setPx(x, y, col, 6);
+          }
+        }
+
+        for (let t = 0; t < 42; t++) {
+          const lx = 42 - Math.pow(t, 1.1) * 0.42;
+          const ly = 68 + t * 0.95;
+          const lw = 3.6 + Math.sin(t * 0.14) * 1.1;
+          for (let w = -lw; w <= lw; w++) {
+            let col = PALETTE.ribbonMid;
+            if (w < -lw * 0.45) col = PALETTE.ribbonDeep;
+            else if (w > lw * 0.35) col = PALETTE.ribbonLight;
+            setPx(lx + w, ly, col, 7);
+          }
+
+          const rx = 50 + Math.pow(t, 1.08) * 0.38;
+          const ry = 68 + t * 0.92;
+          const rw = 3.4 + Math.cos(t * 0.14) * 1.0;
+          for (let w = -rw; w <= rw; w++) {
+            let col = PALETTE.ribbonMid;
+            if (w > rw * 0.45) col = PALETTE.ribbonDeep;
+            else if (w < -rw * 0.35) col = PALETTE.ribbonLight;
+            setPx(rx + w, ry, col, 7);
+          }
+        }
+
+        for (let a = 0; a < Math.PI * 2; a += 0.05) {
+          for (let r = 1; r <= 11; r++) {
+            const lx = 34 + Math.cos(a) * r * 1.15;
+            const ly = 66 + Math.sin(a) * r * 0.72;
+            let colL = r > 9 ? PALETTE.ribbonDeep : (r < 4 ? PALETTE.ribbonShadow : (r < 7 ? PALETTE.ribbonShine : PALETTE.ribbonLight));
+            setPx(lx, ly, colL, 8);
+
+            const rx = 58 + Math.cos(a) * r * 1.15;
+            const ry = 66 + Math.sin(a) * r * 0.72;
+            let colR = r > 9 ? PALETTE.ribbonDeep : (r < 4 ? PALETTE.ribbonShadow : (r < 7 ? PALETTE.ribbonShine : PALETTE.ribbonLight));
+            setPx(rx, ry, colR, 8);
+          }
+        }
+
+        for (let dy = -3; dy <= 3; dy++) {
+          for (let dx = -4; dx <= 4; dx++) {
+            if (dx * dx / 16 + dy * dy / 9 <= 1) {
+              let col = dy < 0 ? PALETTE.ribbonShine : (dy > 1 ? PALETTE.ribbonShadow : PALETTE.ribbonLight);
+              setPx(46 + dx, 66 + dy, col, 9);
+            }
+          }
+        }
+
+        function drawLeaf(cx, cy, angle, len, wid, layer) {
+          const cos = Math.cos(angle);
+          const sin = Math.sin(angle);
+          for (let u = 0; u <= len; u += 0.5) {
+            const profile = Math.sin((u / len) * Math.PI) * wid;
+            for (let v = -profile; v <= profile; v += 0.5) {
+              const px = cx + u * cos - v * sin;
+              const py = cy + u * sin + v * cos;
+              let col = v < 0 ? PALETTE.stemLight : PALETTE.stemMid;
+              if (Math.abs(v) < 0.7) col = PALETTE.stemHighlight;
+              if (Math.abs(v) > profile - 0.8) col = PALETTE.stemDark;
+              setPx(px, py, col, layer);
+            }
+          }
+        }
+
+        drawLeaf(24, 24, -2.5, 11, 3.8, 2);
+        drawLeaf(32, 16, -2.0, 10, 3.5, 2);
+        drawLeaf(46, 13, -1.57, 11, 3.6, 2);
+        drawLeaf(60, 16, -1.1, 10, 3.5, 2);
+        drawLeaf(68, 24, -0.6, 11, 3.8, 2);
+        drawLeaf(20, 36, 2.9, 10, 3.6, 2);
+        drawLeaf(72, 36, 0.25, 10, 3.6, 2);
+        drawLeaf(27, 46, 2.4, 9, 3.2, 4);
+        drawLeaf(65, 46, 0.7, 9, 3.2, 4);
+
+        function drawPurpleFlower(cx, cy, r, layer) {
+          for (let p = 0; p < 5; p++) {
+            const pa = (p * Math.PI * 2) / 5 - Math.PI / 2;
+            const px = cx + Math.cos(pa) * (r * 0.52);
+            const py = cy + Math.sin(pa) * (r * 0.52);
+            for (let dy = -r * 0.65; dy <= r * 0.65; dy += 0.5) {
+              for (let dx = -r * 0.65; dx <= r * 0.65; dx += 0.5) {
+                const d = Math.sqrt(dx * dx + dy * dy);
+                if (d <= r * 0.65) {
+                  let col = PALETTE.purpleMid;
+                  if (d > r * 0.48) col = PALETTE.purpleDark;
+                  else if (dy < -0.5) col = PALETTE.purpleLight;
+                  setPx(px + dx, py + dy, col, layer);
+                }
+              }
+            }
+          }
+
+          for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) {
+              if (dx * dx + dy * dy <= 4) {
+                setPx(cx + dx, cy + dy, dx === 0 && dy === 0 ? PALETTE.roseLight : PALETTE.purpleDeep, layer + 1);
+              }
+            }
+          }
+        }
+
+        const purpleCoords = [
+          [30, 22, 6.2], [46, 18, 6.8], [62, 22, 6.2],
+          [23, 32, 6.5], [38, 28, 6.5], [54, 28, 6.5], [69, 32, 6.5],
+          [25, 43, 6.2], [36, 40, 6.0], [56, 40, 6.2], [67, 43, 6.2],
+          [32, 49, 5.8], [46, 48, 6.2], [60, 49, 5.8]
+        ];
+        for (let i = 0; i < purpleCoords.length; i++) {
+          drawPurpleFlower(purpleCoords[i][0], purpleCoords[i][1], purpleCoords[i][2], 3);
+        }
+
+        function drawTulip(cx, cy, tilt, layer) {
+          for (let dy = -5; dy <= 5; dy += 0.5) {
+            const normY = (dy + 5) / 10;
+            const halfW = Math.sin(normY * Math.PI * 0.85) * 4.4;
+            for (let dx = -halfW; dx <= halfW; dx += 0.5) {
+              if (dy < -2.5 && Math.abs(dx) > 1.2 && Math.abs(dx) < 2.3) continue;
+              const rx = cx + dx + dy * tilt;
+              const ry = cy + dy;
+              let col = PALETTE.tulipMid;
+              if (dx < -halfW * 0.35) col = PALETTE.tulipLight;
+              else if (dx > halfW * 0.35) col = PALETTE.tulipShadow;
+              if (Math.abs(dx) < 0.7 && dy > -2) col = PALETTE.tulipDeep;
+              setPx(rx, ry, col, layer);
+            }
+          }
+        }
+
+        drawTulip(33, 30, -0.15, 5);
+        drawTulip(59, 30, 0.15, 5);
+        drawTulip(28, 39, -0.2, 5);
+        drawTulip(64, 39, 0.2, 5);
+        drawTulip(43, 23, -0.05, 5);
+
+        function drawRose(cx, cy, r, layer) {
+          for (let dy = -r; dy <= r; dy += 0.5) {
+            for (let dx = -r; dx <= r; dx += 0.5) {
+              const dist = Math.sqrt(dx * dx + dy * dy);
+              if (dist <= r) {
+                const angle = Math.atan2(dy, dx);
+                const spiral = Math.sin(dist * 1.45 + angle * 2);
+                let col = PALETTE.roseMid;
+
+                if (dist > r * 0.82) col = PALETTE.roseDark;
+                else if (spiral > 0.35) col = PALETTE.roseLight;
+                else if (spiral < -0.45) col = PALETTE.roseDeep;
+
+                if (dist < r * 0.28) {
+                  col = spiral > 0 ? PALETTE.roseCore : PALETTE.roseDark;
+                }
+                setPx(cx + dx, cy + dy, col, layer);
+              }
+            }
+          }
+        }
+
+        drawRose(48, 32, 7.6, 6);
+        drawRose(39, 43, 7.8, 6);
+        drawRose(54, 43, 7.2, 6);
+        drawRose(45, 20, 6.0, 6);
+        drawRose(65, 45, 5.8, 6);
+
+        const specks = [
+          [26, 26], [36, 21], [53, 21], [66, 26],
+          [21, 37], [71, 37], [34, 46], [58, 47], [46, 39]
+        ];
+        for (let i = 0; i < specks.length; i++) {
+          const sx = specks[i][0];
+          const sy = specks[i][1];
+          setPx(sx, sy, PALETTE.babyCenter, 7);
+          setPx(sx + 1, sy, PALETTE.babyBreath, 7);
+          setPx(sx - 1, sy, PALETTE.babyBreath, 7);
+          setPx(sx, sy + 1, PALETTE.babyBreath, 7);
+          setPx(sx, sy - 1, PALETTE.babyBreath, 7);
+        }
+
+        const centerX = gridW / 2;
+        const centerY = gridH / 2;
+        const maxDist = 66;
+
+        for (let y = 0; y < gridH; y++) {
+          for (let x = 0; x < gridW; x++) {
+            const cell = map[y][x];
+            if (cell) {
+              const relX = (x - centerX) * PIXEL_SIZE;
+              const relY = (y - centerY) * PIXEL_SIZE;
+              const dist = Math.sqrt(Math.pow(x - centerX, 2) + Math.pow(y - centerY, 2));
+              const angle = Math.atan2(y - centerY, x - centerX);
+              const delay = (dist / maxDist) * 1.5 + ((angle + Math.PI) / (Math.PI * 2)) * 0.35;
+
+              pixels.push({
+                baseX: relX,
+                baseY: relY,
+                x: relX,
+                y: relY,
+                vx: 0,
+                vy: 0,
+                color: cell.color,
+                delay: delay,
+                phase: Math.random() * Math.PI * 2
+              });
+            }
+          }
+        }
+      }
+
+      function spawnSparkles(x, y, count) {
+        const colors = [PALETTE.roseLight, PALETTE.purpleLight, PALETTE.ribbonShine, '#ffffff'];
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1 + Math.random() * 3.5;
+          sparkles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1,
+            life: 1.0,
+            decay: 0.015 + Math.random() * 0.02,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            size: Math.random() > 0.5 ? PIXEL_SIZE : PIXEL_SIZE * 0.7
+          });
+        }
+      }
+
+      function showClosedEnvelope() {
+        picsModal.classList.add('hidden');
+        envelopeWrapper.classList.remove('open');
+        envelopePrompt.classList.remove('hide');
+        envelopeOverlay.classList.remove('hidden');
+        spawnSparkles(width / 2, height / 2, 16);
+      }
+
+      function triggerEnvelopeOpen() {
+        if (!envelopeWrapper.classList.contains('open')) {
+          envelopeWrapper.classList.add('open');
+          envelopePrompt.classList.add('hide');
+          spawnSparkles(width / 2, height / 2, 32);
+        }
+      }
+
+      function hideEnvelope() {
+        envelopeWrapper.classList.remove('open');
+        envelopeOverlay.classList.add('hidden');
+      }
+
+      envelopeWrapper.addEventListener('click', function(e) {
+        if (e.target === closeCardBtn) return;
+        triggerEnvelopeOpen();
+      });
+
+      window.addEventListener('mousemove', function(e) {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+      });
+
+      window.addEventListener('touchmove', function(e) {
+        if (e.touches && e.touches.length > 0) {
+          mouse.x = e.touches[0].clientX;
+          mouse.y = e.touches[0].clientY;
+          mouse.active = true;
+        }
+      });
+
+      window.addEventListener('mouseleave', function() {
+        mouse.active = false;
+      });
+
+      canvas.addEventListener('click', function(e) {
+        spawnSparkles(e.clientX, e.clientY, 22);
+        const cyOffset = height * 0.44;
+
+        for (let i = 0; i < pixels.length; i++) {
+          const p = pixels[i];
+          const screenX = width / 2 + p.x;
+          const screenY = cyOffset + p.y;
+          const dx = screenX - e.clientX;
+          const dy = screenY - e.clientY;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 140) {
+            const force = (1 - dist / 140) * 14;
+            p.vx += (dx / (dist || 1)) * force;
+            p.vy += (dy / (dist || 1)) * force;
+          }
+        }
+      });
+
+      replayBtn.addEventListener('click', function() {
+        startTime = performance.now();
+        sparkles = [];
+        hideEnvelope();
+        picsModal.classList.add('hidden');
+      });
+
+      toggleCardBtn.addEventListener('click', function() {
+        if (envelopeOverlay.classList.contains('hidden')) {
+          showClosedEnvelope();
+        } else {
+          hideEnvelope();
+        }
+      });
+
+      closeCardBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        hideEnvelope();
+      });
+
+      openPicsBtn.addEventListener('click', function() {
+        hideEnvelope();
+        picsModal.classList.toggle('hidden');
+        spawnSparkles(width / 2, height / 2, 20);
+      });
+
+      closePicsBtn.addEventListener('click', function() {
+        picsModal.classList.add('hidden');
+      });
+
+      function animate(now) {
+        const elapsed = (now - startTime) / 1000;
+        ctx.fillStyle = '#050508';
+        ctx.fillRect(0, 0, width, height);
+
+        const targetCenterY = height * 0.44;
+        const cx = width / 2;
+
+        const floatY = Math.sin(elapsed * 2) * 5;
+        const swayAngle = Math.sin(elapsed * 1.4) * 0.04;
+
+        for (let i = 0; i < pixels.length; i++) {
+          const p = pixels[i];
+          const t = elapsed - p.delay;
+
+          if (t <= 0) continue;
+
+          const progress = Math.min(1, t / 1.3);
+          const ease = 1 - Math.pow(1 - progress, 3);
+
+          const spinAngle = (1 - ease) * Math.PI * 2.5 + swayAngle;
+          const scale = ease;
+
+          const rotX = (p.baseX * Math.cos(spinAngle) - p.baseY * Math.sin(spinAngle)) * scale;
+          const rotY = (p.baseX * Math.sin(spinAngle) + p.baseY * Math.cos(spinAngle)) * scale;
+          const microWave = Math.sin(elapsed * 3 + p.phase) * 0.7;
+
+          const targetX = rotX + microWave;
+          const targetY = rotY + floatY;
+
+          if (mouse.active && progress > 0.8) {
+            const screenX = cx + p.x;
+            const screenY = targetCenterY + p.y;
+            const dx = screenX - mouse.x;
+            const dy = screenY - mouse.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 65) {
+              const push = (1 - dist / 65) * 4;
+              p.vx += (dx / (dist || 1)) * push;
+              p.vy += (dy / (dist || 1)) * push;
+            }
+          }
+
+          p.vx += (targetX - p.x) * 0.12;
+          p.vy += (targetY - p.y) * 0.12;
+          p.vx *= 0.78;
+          p.vy *= 0.78;
+          p.x += p.vx;
+          p.y += p.vy;
+
+          const size = PIXEL_SIZE * scale;
+          ctx.globalAlpha = ease;
+          ctx.fillStyle = p.color;
+          ctx.fillRect(
+            Math.round(cx + p.x - size / 2),
+            Math.round(targetCenterY + p.y - size / 2),
+            Math.ceil(size),
+            Math.ceil(size)
+          );
+        }
+
+        ctx.globalAlpha = 1;
+        for (let i = sparkles.length - 1; i >= 0; i--) {
+          const s = sparkles[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          s.vy += 0.06;
+          s.life -= s.decay;
+
+          if (s.life <= 0) {
+            sparkles.splice(i, 1);
+            continue;
+          }
+
+          ctx.globalAlpha = s.life;
+          ctx.fillStyle = s.color;
+          ctx.fillRect(Math.round(s.x), Math.round(s.y), s.size, s.size);
+        }
+
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(animate);
+      }
+
+      generateBouquetPixels();
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>
